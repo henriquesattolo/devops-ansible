@@ -1,0 +1,42 @@
+---
+- name: Configurar Monitoramento
+  hosts: all
+  become: false
+
+  tasks:
+    - name: Criar diretorio de monitoramento
+      file:
+        path: /tmp/monitoring
+        state: directory
+        mode: '0755'
+
+    - name: Criar script de health check
+      copy:
+        content: |
+          #!/bin/bash
+          echo "=== Health Check ==="
+          echo "Data: $(date)"
+          echo "CPU: $(top -bn1 | grep 'Cpu(s)' | awk '{print $2}')%"
+          echo "Memoria: $(free -h | grep Mem | awk '{print $3"/"$2}')"
+          echo "Disco: $(df -h / | tail -1 | awk '{print $5}')"
+          echo "Uptime: $(uptime -p)"
+          echo "==================="
+        dest: /tmp/monitoring/health-check.sh
+        mode: '0755'
+
+    - name: Executar health check
+      shell: bash /tmp/monitoring/health-check.sh
+      register: health_output
+
+    - name: Exibir resultado do health check
+      debug:
+        msg: "{{ health_output.stdout_lines }}"
+
+    - name: Salvar resultado em arquivo
+      copy:
+        content: "{{ health_output.stdout }}"
+        dest: /tmp/monitoring/last-check.txt
+
+    - name: Confirmar monitoramento configurado
+      debug:
+        msg: "Monitoramento configurado com sucesso em /tmp/monitoring/"

@@ -1,0 +1,49 @@
+---
+- name: Setup Server - Configuracao Base
+  hosts: all
+  become: false
+
+  tasks:
+    - name: Exibir informacoes do servidor
+      debug:
+        msg: "Configurando servidor: {{ inventory_hostname }}"
+
+    - name: Verificar espaco em disco
+      shell: df -h / | tail -1
+      register: disk_space
+
+    - name: Exibir espaco em disco
+      debug:
+        msg: "Disco: {{ disk_space.stdout }}"
+
+    - name: Verificar memoria disponivel
+      shell: free -h | grep Mem
+      register: memory
+
+    - name: Exibir memoria
+      debug:
+        msg: "Memoria: {{ memory.stdout }}"
+
+    - name: Verificar uptime
+      shell: uptime -p
+      register: uptime
+
+    - name: Exibir uptime
+      debug:
+        msg: "Uptime: {{ uptime.stdout }}"
+
+    - name: Criar diretorio de logs
+      file:
+        path: /tmp/app-logs
+        state: directory
+        mode: '0755'
+
+    - name: Gerar arquivo de configuracao
+      copy:
+        content: |
+          # Configuracao gerada pelo Ansible
+          # Data: {{ ansible_date_time.date }}
+          APP_ENV=production
+          LOG_LEVEL=info
+          LOG_PATH=/tmp/app-logs
+        dest: /tmp/app-config.env
